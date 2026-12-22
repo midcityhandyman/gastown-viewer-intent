@@ -3,7 +3,9 @@ package gastown
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -159,7 +161,7 @@ func (a *FSAdapter) Town(ctx context.Context) (*Town, error) {
 	}
 
 	// Check deacon (via daemon)
-	if a.daemonRunning() {
+	if a.daemonRunning(ctx) {
 		deacon := &Agent{
 			Role:   RoleDeacon,
 			Name:   "deacon",
@@ -347,7 +349,7 @@ func (a *FSAdapter) Convoys(ctx context.Context) ([]Convoy, error) {
 		return nil, nil
 	}
 
-	var rawConvoys []struct {
+	type convoyJSON struct {
 		ID          string   `json:"id"`
 		Title       string   `json:"title"`
 		Status      string   `json:"status"`
@@ -365,25 +367,11 @@ func (a *FSAdapter) Convoys(ctx context.Context) ([]Convoy, error) {
 		Agents      []string `json:"agents,omitempty"`
 	}
 
+	var rawConvoys []convoyJSON
+
 	if err := json.Unmarshal(output, &rawConvoys); err != nil {
 		// Try parsing as single convoy
-		var raw struct {
-			ID          string   `json:"id"`
-			Title       string   `json:"title"`
-			Status      string   `json:"status"`
-			Priority    string   `json:"priority,omitempty"`
-			Rig         string   `json:"rig,omitempty"`
-			Issues      []string `json:"issues"`
-			Progress    int      `json:"progress"`
-			Total       int      `json:"total"`
-			Completed   int      `json:"completed"`
-			Blocked     int      `json:"blocked"`
-			InProgress  int      `json:"in_progress"`
-			CreatedAt   string   `json:"created_at,omitempty"`
-			UpdatedAt   string   `json:"updated_at,omitempty"`
-			Subscribers []string `json:"subscribers,omitempty"`
-			Agents      []string `json:"agents,omitempty"`
-		}
+		var raw convoyJSON
 		if err := json.Unmarshal(output, &raw); err != nil {
 			return nil, nil
 		}
@@ -547,7 +535,7 @@ func (a *FSAdapter) getTmuxSessions() map[string]bool {
 	return sessions
 }
 
-func (a *FSAdapter) daemonRunning() bool {
+func (a *FSAdapter) daemonRunning(ctx context.Context) bool {
 	// Check if gt daemon is running by looking for pid file or process
 	pidFile := filepath.Join(a.townRoot, "mayor", "daemon.pid")
 	if _, err := os.Stat(pidFile); err == nil {
@@ -555,7 +543,9 @@ func (a *FSAdapter) daemonRunning() bool {
 	}
 
 	// Also check via gt daemon status
-	cmd := exec.Command("gt", "daemon", "status")
+	cCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(cCtx, "gt", "daemon", "status")
 	cmd.Dir = a.townRoot
 	err := cmd.Run()
 	return err == nil
@@ -708,6 +698,9 @@ func (a *FSAdapter) Molecules(ctx context.Context) ([]Molecule, error) {
 		molPath := filepath.Join(agent.WorkDir, ".beads", "molecule.json")
 		mol, err := a.parseMoleculeFile(molPath)
 		if err != nil || mol == nil {
+			if err != nil && !errors.Is(err, os.ErrNotExist) {
+				log.Printf("gastown: skipping molecule %s: %v", molPath, err)
+			}
 			continue
 		}
 

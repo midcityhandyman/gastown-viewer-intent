@@ -499,6 +499,7 @@ function App() {
   const [convoys, setConvoys] = useState<Convoy[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [issueError, setIssueError] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
@@ -516,10 +517,10 @@ function App() {
         fetchConvoys().catch(() => null),
       ]);
       if (boardData) setBoard(boardData);
-      setTown(townData);
-      setTownStatus(statusData);
-      setMolecules(moleculesData?.molecules || []);
-      setConvoys(convoysData?.convoys || []);
+      if (townData) setTown(townData);
+      if (statusData) setTownStatus(statusData);
+      if (moleculesData) setMolecules(moleculesData.molecules || []);
+      if (convoysData) setConvoys(convoysData.convoys || []);
       setError(null);
     } catch {
       setError('Failed to connect to daemon. Is gvid running on localhost:7070?');
@@ -529,11 +530,13 @@ function App() {
   }
 
   async function handleIssueClick(id: string) {
+    setIssueError(null);
     try {
       const issue = await fetchIssue(id);
       setSelectedIssue(issue);
     } catch (e) {
       console.error('Failed to fetch issue:', e);
+      setIssueError(`Failed to load issue ${id}`);
     }
   }
 
@@ -605,6 +608,13 @@ function App() {
 
       {viewMode === 'gastown' && (
         <TownView town={town} status={townStatus} molecules={molecules} convoys={convoys} />
+      )}
+
+      {issueError && (
+        <div role="alert" style={{ position: 'fixed', bottom: 16, right: 16, zIndex: 101, padding: '8px 12px', borderRadius: 6, background: '#b91c1c', color: '#fff' }}>
+          {issueError}{' '}
+          <button onClick={() => setIssueError(null)}>Dismiss</button>
+        </div>
       )}
 
       {selectedIssue && (

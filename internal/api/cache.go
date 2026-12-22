@@ -77,6 +77,12 @@ func (c *responseCache) set(r *http.Request, status int, headers http.Header, bo
 		hdrCopy[k] = append([]string(nil), v...)
 	}
 	c.mu.Lock()
+	now := time.Now()
+	for k, e := range c.entries {
+		if e.expiresAt.Before(now) {
+			delete(c.entries, k)
+		}
+	}
 	c.entries[c.key(r)] = cachedResponse{
 		expiresAt: time.Now().Add(c.ttl),
 		status:    status,

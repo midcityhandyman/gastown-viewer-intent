@@ -70,6 +70,7 @@ export default function DependencyGraph({
   const [graph, setGraph] = useState<GraphResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [selectedEdgeTypes, setSelectedEdgeTypes] = useState<Set<EdgeType>>(
     new Set(['blocks', 'blocked_by', 'parent', 'child'])
   );
@@ -243,6 +244,7 @@ export default function DependencyGraph({
   }, [graph, selectedEdgeTypes, width, height, onNodeClick]);
 
   const handleExportDOT = async () => {
+    setExportError(null);
     try {
       const dot = await fetchGraphDOT();
       const blob = new Blob([dot], { type: 'text/vnd.graphviz' });
@@ -254,6 +256,7 @@ export default function DependencyGraph({
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Failed to export DOT:', err);
+      setExportError('DOT export failed');
     }
   };
 
@@ -321,6 +324,7 @@ export default function DependencyGraph({
           <button onClick={handleExportDOT} title="Export to DOT format">
             Export DOT
           </button>
+          {exportError && <span role="alert">{exportError}</span>}
         </div>
       </div>
       <div className="graph-stats">

@@ -143,12 +143,6 @@ func (s *Server) handleBoard(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, board)
 }
 
-// GraphResponse extends model.Graph with format-specific output.
-type GraphResponse struct {
-	model.Graph
-	Format string `json:"-"`
-}
-
 // handleGraph handles GET /api/v1/graph.
 func (s *Server) handleGraph(w http.ResponseWriter, r *http.Request) {
 	if !s.checkBeadsInitialized(w, r) {

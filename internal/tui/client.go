@@ -76,6 +76,10 @@ func (c *Client) Board() (*BoardResponse, error) {
 		return nil, err
 	}
 
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("board request failed: %s: %.200s", resp.Status, body)
+	}
+
 	var board BoardResponse
 	if err := json.Unmarshal(body, &board); err != nil {
 		return nil, err
@@ -94,6 +98,9 @@ func (c *Client) Issue(id string) (*model.Issue, error) {
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("issue not found: %s", id)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("issue request failed: %s", resp.Status)
 	}
 
 	body, err := io.ReadAll(resp.Body)

@@ -349,8 +349,8 @@ func (m Model) viewBoard() string {
 			}
 			// Truncate title
 			title := issue.Title
-			if len(title) > 20 {
-				title = title[:17] + "..."
+			if r := []rune(title); len(r) > 20 {
+				title = string(r[:17]) + "..."
 			}
 			issues = append(issues, style.Render(title))
 		}
@@ -401,8 +401,8 @@ func (m Model) viewIssue() string {
 		b.WriteString(labelStyle.Render("Description:\n"))
 		// Wrap description
 		desc := m.issue.Description
-		if len(desc) > 500 {
-			desc = desc[:497] + "..."
+		if r := []rune(desc); len(r) > 500 {
+			desc = string(r[:497]) + "..."
 		}
 		b.WriteString(desc + "\n\n")
 	}

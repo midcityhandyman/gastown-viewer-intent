@@ -3,6 +3,8 @@ package beads
 
 import (
 	"context"
+	"log"
+	"strings"
 
 	"github.com/intent-solutions-io/gastown-viewer-intent/internal/model"
 )
@@ -80,6 +82,11 @@ func (a *CLIAdapter) ListIssues(ctx context.Context, filter model.IssueFilter) (
 
 // GetIssue implements Adapter.GetIssue.
 func (a *CLIAdapter) GetIssue(ctx context.Context, id string) (*model.Issue, error) {
+	// A leading dash would be parsed by bd as a flag, not an issue ID.
+	if strings.HasPrefix(id, "-") {
+		return nil, &NotFoundError{ID: id}
+	}
+
 	output, err := a.executor.Execute(ctx, a.workDir, "show", id, "--json")
 	if err != nil {
 		if IsNotFoundError(err) {
@@ -211,7 +218,11 @@ func (a *CLIAdapter) Graph(ctx context.Context) (*model.Graph, error) {
 					}
 				}
 			}
+		} else {
+			log.Printf("beads: parsing bd blocked output: %v", parseErr)
 		}
+	} else {
+		log.Printf("beads: bd blocked failed: %v", err)
 	}
 
 	return &graph, nil
