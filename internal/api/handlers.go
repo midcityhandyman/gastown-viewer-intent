@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/intent-solutions-io/gastown-viewer-intent/internal/beads"
 	"github.com/intent-solutions-io/gastown-viewer-intent/internal/model"
@@ -93,9 +94,54 @@ func (s *Server) handleListIssues(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// ListIssues applies only Status. The other filters are applied here, not
+	// in the adapter, so that Board (which shares ListIssues) is never paged.
+	if filter.Parent != "" {
+		// "bd list" output may not carry parent links, so also take the
+		// parent's children from GetIssue. An unknown parent has none.
+		children := map[string]bool{}
+		parent, err := s.adapter.GetIssue(ctx, filter.Parent)
+		if err != nil && !beads.IsNotFoundError(err) {
+			handleAdapterError(w, err)
+			return
+		}
+		if err == nil {
+			for _, child := range parent.Children {
+				children[child.ID] = true
+			}
+		}
+
+		matched := []model.Issue{}
+		for _, issue := range issues {
+			if children[issue.ID] || (issue.Parent != nil && issue.Parent.ID == filter.Parent) {
+				matched = append(matched, issue)
+			}
+		}
+		issues = matched
+	}
+
+	if filter.Search != "" {
+		needle := strings.ToLower(filter.Search)
+		matched := []model.Issue{}
+		for _, issue := range issues {
+			if strings.Contains(strings.ToLower(issue.Title), needle) ||
+				strings.Contains(strings.ToLower(issue.Description), needle) {
+				matched = append(matched, issue)
+			}
+		}
+		issues = matched
+	}
+
+	// Total counts every match; offset and limit then select the page.
+	total := len(issues)
+	issues = issues[min(filter.Offset, total):]
+	if len(issues) > filter.Limit {
+		issues = issues[:filter.Limit]
+	}
+
 	resp := model.IssueListResponse{
 		Issues: issues,
-		Total:  len(issues),
+		Total:  total,
 		Limit:  filter.Limit,
 		Offset: filter.Offset,
 	}

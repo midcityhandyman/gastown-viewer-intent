@@ -44,7 +44,7 @@ test: ensure-web-dist
 	go test -v ./...
 	@echo ""
 	@echo "=== Web Lint ==="
-	cd web && npm run lint 2>/dev/null || echo "Web lint not configured yet"
+	cd web && npm run lint
 
 # Build all (web first — Go embed needs web/dist/)
 build:
