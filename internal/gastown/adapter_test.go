@@ -113,6 +113,9 @@ func TestNewFSAdapter_DefaultPath(t *testing.T) {
 
 	// Should default to ~/gt
 	home := os.Getenv("HOME")
+	if home == "" {
+		home = os.Getenv("USERPROFILE")
+	}
 	expected := filepath.Join(home, "gt")
 
 	status, _ := adapter.Status(context.Background())

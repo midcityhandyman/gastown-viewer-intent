@@ -146,7 +146,7 @@ func (g *Graph) ToDOT() string {
 		if color == "" {
 			color = "#6b7280" // gray default
 		}
-		label := strings.ReplaceAll(node.Title, "\"", "\\\"")
+		label := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(node.Title)
 		b.WriteString(fmt.Sprintf("  \"%s\" [label=\"%s\", fillcolor=\"%s\", style=\"filled,rounded\"];\n",
 			node.ID, label, color))
 	}

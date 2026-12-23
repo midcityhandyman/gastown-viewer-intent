@@ -39,7 +39,9 @@ func (e *DefaultExecutor) Execute(ctx context.Context, workDir string, args ...s
 
 		if strings.Contains(stderrStr, "not found") ||
 			strings.Contains(stderrStr, "does not exist") {
-			return nil, &NotFoundError{ID: extractIDFromArgs(args)}
+			if id := extractIDFromArgs(args); id != "" {
+				return nil, &NotFoundError{ID: id}
+			}
 		}
 
 		// Check if bd itself is not found
