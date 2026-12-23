@@ -515,6 +515,11 @@ function App() {
         fetchMolecules().catch(() => null),
         fetchConvoys().catch(() => null),
       ]);
+      // Each request swallows its own error so partial data still renders;
+      // only a total failure means the daemon is unreachable.
+      if (!boardData && !townData && !statusData && !moleculesData && !convoysData) {
+        throw new Error('all daemon requests failed');
+      }
       if (boardData) setBoard(boardData);
       setTown(townData);
       setTownStatus(statusData);
